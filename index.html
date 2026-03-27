@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SportCompanion — Tout le sport amateur en 1 clic</title>
+    <meta name="description" content="SportCompanion centralise tous les événements sportifs amateurs sur une carte interactive. Découvrez, participez, organisez.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Bebas+Neue&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
+        body { font-family: 'Inter', sans-serif; background: #0a0010; color: #fff; line-height: 1.7; overflow-x: hidden; }
+
+        :root {
+            --bg: #0a0010; --bg2: #100020;
+            --accent: #7c3aed; --accent-l: #a855f7; --glow: #c084fc; --rose: #e879f9;
+            --t1: #ffffff; --t2: #a1a1aa;
+            --green: #22c55e; --yellow: #f59e0b;
+            --r: 16px; --tr: 0.3s ease;
+        }
+
+        /* ── TYPOGRAPHY ── */
+        .section-title {
+            font-size: clamp(2rem, 5vw, 3.5rem); font-weight: 800;
+            background: linear-gradient(135deg, #fff 0%, #c084fc 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+            margin-bottom: 1rem;
+        }
+        a { color: inherit; text-decoration: none; }
+        img { max-width: 100%; height: auto; }
+
+        /* ── LAYOUT ── */
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 2rem; }
+        .section { padding: 120px 0; position: relative; }
+        .section-header { text-align: center; margin-bottom: 4rem; }
+        .section-subtitle { font-size: clamp(1rem, 2vw, 1.2rem); color: var(--t2); max-width: 600px; margin: 0 auto; }
+
+        /* ── GLASS CARD ── */
+        .glass {
+            background: rgba(124,58,237,.08); backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(124,58,237,.2); border-radius: var(--r);
+        }
+
+        /* ── BUTTONS ── */
+        .btn {
+            display: inline-flex; align-items: center; gap: .5rem;
+            padding: .875rem 2rem; border-radius: 50px; font-size: 1rem;
+            font-weight: 600; font-family: inherit; cursor: pointer; transition: all var(--tr); border: none;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent), var(--accent-l));
+            color: #fff; box-shadow: 0 4px 24px rgba(124,58,237,.4);
+        }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(124,58,237,.6); }
+        .btn-outline { background: transparent; color: #fff; border: 2px solid rgba(124,58,237,.6); }
+        .btn-outline:hover { background: rgba(124,58,237,.15); border-color: var(--accent-l); transform: translateY(-2px); }
+
+        /* ── SCROLL ANIMATIONS ── */
+        .fade-up { opacity: 0; transform: translateY(40px); transition: opacity .6s ease, transform .6s ease; }
+        .fade-up.visible { opacity: 1; transform: translateY(0); }
+        .fade-up.d1 { transition-delay: .1s; }
+        .fade-up.d2 { transition-delay: .2s; }
+        .fade-up.d3 { transition-delay: .3s; }
+
+        /* ── BACKGROUND ── */
+        .bg-orbs { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+        .bg-orbs::before {
+            content: ''; position: absolute; top: -30%; left: -20%; width: 60%; height: 60%;
+            background: radial-gradient(circle, rgba(124,58,237,.12) 0%, transparent 70%);
+            animation: orbFloat 20s ease-in-out infinite;
+        }
+        .bg-orbs::after {
+            content: ''; position: absolute; bottom: -20%; right: -20%; width: 50%; height: 50%;
+            background: radial-gradient(circle, rgba(232,121,249,.07) 0%, transparent 70%);
+            animation: orbFloat 25s ease-in-out infinite reverse;
+        }
+        @keyframes orbFloat {
+            0%,100% { transform: translate(0,0) scale(1); }
+            33% { transform: translate(5%,5%) scale(1.1); }
+            66% { transform: translate(-5%,3%) scale(.95); }
+        }
+        #particles-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .35; }
+
+        /* ══════════════════════════════════════════
+           NAVBAR
+        ══════════════════════════════════════════ */
+        .navbar {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+            padding: 1rem 0; transition: all var(--tr);
+        }
+        .navbar.scrolled {
+            background: rgba(10,0,16,.88); backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(124,58,237,.15); padding: .75rem 0;
+        }
+        .nav-inner { display: flex; align-items: center; justify-content: space-between; }
+        .nav-brand { display: flex; align-items: center; gap: .75rem; font-size: 1.1rem; font-weight: 700; }
+        .nav-brand img { height: 40px; width: 40px; object-fit: contain; border-radius: 10px; }
+        .nav-brand span {
+            background: linear-gradient(135deg,#fff,#c084fc);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .nav-links { display: flex; align-items: center; gap: 2rem; list-style: none; }
+        .nav-links a { font-size: .9rem; font-weight: 500; color: var(--t2); transition: color var(--tr); position: relative; }
+        .nav-links a::after {
+            content: ''; position: absolute; bottom: -4px; left: 0; width: 0; height: 2px;
+            background: linear-gradient(90deg, var(--accent), var(--rose)); transition: width var(--tr); border-radius: 2px;
+        }
+        .nav-links a:hover, .nav-links a.active { color: #fff; }
+        .nav-links a:hover::after, .nav-links a.active::after { width: 100%; }
+        .hamburger { display: none; flex-direction: column; gap: 5px; cursor: pointer; padding: .5rem; background: none; border: none; }
+        .hamburger span { display: block; width: 24px; height: 2px; background: #fff; border-radius: 2px; transition: all var(--tr); }
+        .hamburger.open span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+        .hamburger.open span:nth-child(2) { opacity: 0; }
+        .hamburger.open span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+        .mobile-menu {
+            display: none; position: fixed; inset: 0; background: rgba(10,0,16,.98);
+            backdrop-filter: blur(20px); z-index: 999; padding: 6rem 2rem 2rem;
+            flex-direction: column; align-items: center; gap: 2rem;
+        }
+        .mobile-menu.open { display: flex; }
+        .mobile-menu a { font-size: 1.5rem; font-weight: 600; color: var(--t2); transition: color var(--tr); }
+        .mobile-menu a:hover { color: #fff; }
+
+        /* ══════════════════════════════════════════
+           HERO
+        ══════════════════════════════════════════ */
+        .hero {
+            min-height: 100vh; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; text-align: center;
+            padding: 8rem 2rem 5rem; overflow: hidden;
+        }
+        .hero-bg {
+            position: absolute; inset: 0;
+            background: radial-gradient(ellipse at 50% 50%, rgba(124,58,237,.22) 0%, rgba(10,0,16,0) 65%);
+        }
+        .hero-content { position: relative; z-index: 1; max-width: 900px; }
+        .hero-logo {
+            width: 180px; height: 180px; object-fit: contain; margin-bottom: 1.5rem;
+            border-radius: 36px; animation: logoPulse 3s ease-in-out infinite;
+        }
+        @keyframes logoPulse {
+            0%,100% { filter: drop-shadow(0 0 20px rgba(124,58,237,.6)); }
+            50% { filter: drop-shadow(0 0 50px rgba(196,132,252,.95)) drop-shadow(0 0 80px rgba(124,58,237,.4)); }
+        }
+        .hero-app-name {
+            font-family: 'Bebas Neue', 'Inter', sans-serif;
+            font-size: clamp(3.2rem, 9vw, 7rem);
+            font-weight: 400;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            margin-bottom: 1.2rem;
+            line-height: 1;
+        }
+        .hero-sport { color: #ffffff; text-shadow: 0 0 40px rgba(255,255,255,.3); }
+        .hero-companion { color: #a855f7; text-shadow: 0 0 40px rgba(168,85,247,.5); }
+        .hero-divider {
+            width: 60px; height: 2px; margin: 0 auto 2.5rem;
+            background: linear-gradient(90deg, transparent, var(--accent-l), transparent);
+        }
+        .hero-title {
+            font-size: clamp(2.5rem, 7vw, 5.5rem); font-weight: 900; line-height: 1.05; margin-bottom: 1.5rem;
+            background: linear-gradient(135deg,#fff 0%,#c084fc 50%,#e879f9 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .hero-sub { font-size: clamp(1.05rem, 2.2vw, 1.3rem); color: var(--t2); max-width: 640px; margin: 0 auto 3rem; }
+        .hero-ctas { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+
+        /* ══════════════════════════════════════════
+           PROBLEM / SOLUTION
+        ══════════════════════════════════════════ */
+        .prob-sol { background: var(--bg2); }
+        .prob-sol-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 3rem; }
+        .prob-card, .sol-card { padding: 2.5rem; border-radius: var(--r); }
+        .prob-card { background: rgba(239,68,68,.06); border: 1px solid rgba(239,68,68,.2); }
+        .sol-card { background: rgba(124,58,237,.08); border: 1px solid rgba(124,58,237,.25); }
+        .card-icon { font-size: 2.5rem; margin-bottom: 1rem; }
+        .card-title { font-size: 1.45rem; font-weight: 700; margin-bottom: 1rem; }
+        .prob-card .card-title { color: #f87171; }
+        .sol-card .card-title { color: var(--glow); }
+        .card-text { color: var(--t2); line-height: 1.8; }
+        .stats-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 1.5rem; }
+        .stat-card {
+            padding: 2rem; text-align: center; border-radius: var(--r);
+            background: rgba(124,58,237,.06); border: 1px solid rgba(124,58,237,.15);
+            transition: all var(--tr);
+        }
+        .stat-card:hover { border-color: rgba(124,58,237,.4); transform: translateY(-4px); box-shadow: 0 12px 40px rgba(124,58,237,.2); }
+        .stat-emoji { font-size: 2rem; margin-bottom: .75rem; }
+        .stat-value {
+            font-size: clamp(1.75rem,4vw,2.5rem); font-weight: 900; line-height: 1; margin-bottom: .5rem;
+            background: linear-gradient(135deg, var(--accent-l), var(--rose));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .stat-label { color: var(--t2); font-size: .9rem; line-height: 1.4; }
+
+        /* ══════════════════════════════════════════
+           PHONE MOCKUP
+        ══════════════════════════════════════════ */
+        .phone-frame {
+            width: 280px; border-radius: 40px; border: 8px solid #1a1a2e; flex-shrink: 0;
+            box-shadow: 0 0 60px rgba(124,58,237,.4), 0 30px 80px rgba(0,0,0,.6);
+            overflow: hidden; position: relative;
+        }
+        .phone-frame::before {
+            content: ''; position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+            width: 80px; height: 6px; background: #0a0010; border-radius: 3px; z-index: 2;
+        }
+        .phone-frame img { width: 100%; height: auto; display: block; }
+
+        /* ══════════════════════════════════════════
+           FEATURES
+        ══════════════════════════════════════════ */
+        .feature-block { display: grid; grid-template-columns: 1fr 1fr; gap: 5rem; align-items: center; margin-bottom: 6rem; }
+        .feature-block:last-of-type { margin-bottom: 0; }
+        .feature-block.rev { direction: rtl; }
+        .feature-block.rev > * { direction: ltr; }
+        .feat-visual { display: flex; justify-content: center; position: relative; }
+        .feat-visual::before {
+            content: ''; position: absolute; inset: -40px;
+            background: radial-gradient(circle, rgba(124,58,237,.15) 0%, transparent 70%);
+            border-radius: 50%; pointer-events: none;
+        }
+        .feat-tag {
+            display: inline-flex; align-items: center; gap: .5rem; padding: .375rem 1rem;
+            background: rgba(124,58,237,.15); border: 1px solid rgba(124,58,237,.3);
+            border-radius: 50px; font-size: .78rem; color: var(--glow); font-weight: 700;
+            margin-bottom: 1.25rem; text-transform: uppercase; letter-spacing: .05em;
+        }
+        .feat-title { font-size: clamp(1.5rem,3vw,2.2rem); font-weight: 800; margin-bottom: 1.25rem; line-height: 1.2; }
+        .feat-text { color: var(--t2); font-size: 1.05rem; line-height: 1.8; }
+        .feat-list { list-style: none; margin-top: 1.5rem; display: flex; flex-direction: column; gap: .75rem; }
+        .feat-list li { display: flex; align-items: flex-start; gap: .75rem; color: var(--t2); font-size: .95rem; }
+        .feat-list li::before {
+            content: ''; width: 8px; height: 8px; min-width: 8px;
+            background: linear-gradient(135deg, var(--accent), var(--rose));
+            border-radius: 50%; margin-top: .55rem;
+        }
+        .jobs-box {
+            margin-top: 4rem; padding: 2.5rem; text-align: center;
+            background: rgba(34,197,94,.06); border: 1px solid rgba(34,197,94,.2); border-radius: var(--r);
+        }
+        .jobs-box h3 { font-size: 1.4rem; color: var(--green); margin-bottom: 1rem; }
+        .jobs-box p { color: var(--t2); max-width: 700px; margin: 0 auto; }
+
+        /* ══════════════════════════════════════════
+           SPORTS
+        ══════════════════════════════════════════ */
+        .sports-sec { background: var(--bg2); }
+        /* Marquee sports */
+        .sports-marquee { overflow: hidden; width: 100%; display: flex; flex-direction: column; gap: 1rem; margin-bottom: 2rem; mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent); -webkit-mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent); }
+        .sm-track { display: flex; gap: 1rem; width: max-content; }
+        .sm-track--left  { animation: smLeft  40s linear infinite; }
+        .sm-track--right { animation: smRight 40s linear infinite; }
+        .sports-marquee:hover .sm-track { animation-play-state: paused; }
+        @keyframes smLeft  { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+        @keyframes smRight { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+        .sm-card {
+            width: 260px; height: 160px; min-width: 260px; border-radius: 16px; overflow: hidden;
+            position: relative; cursor: default; flex-shrink: 0;
+            box-shadow: 0 4px 24px rgba(0,0,0,.5);
+            transition: transform .3s ease, box-shadow .3s ease;
+        }
+        .sm-card:hover { transform: scale(1.04); box-shadow: 0 8px 40px rgba(124,58,237,.4); }
+        .sm-card img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s ease; }
+        .sm-card:hover img { transform: scale(1.08); }
+        .sm-card-label {
+            position: absolute; bottom: 0; left: 0; right: 0;
+            background: linear-gradient(to top, rgba(10,0,16,.85) 0%, transparent 100%);
+            padding: .6rem .9rem .7rem;
+            font-size: .85rem; font-weight: 600; color: #fff; letter-spacing: .04em;
+        }
+        .card-icon svg, .stat-emoji svg { display: block; }
+        .rm-dot svg { width: 22px; height: 22px; }
+        .feat-icon { display: inline-flex; align-items: center; vertical-align: middle; margin-right: .4rem; }
+        .price-icon svg { display: block; }
+        .c-icon svg { display: block; }
+        .chat-ava svg, .msg-ava svg { display: block; }
+        .sports-note { text-align: center; color: var(--t2); font-style: italic; max-width: 680px; margin: 0 auto; font-size: .95rem; }
+
+        /* ══════════════════════════════════════════
+           ROADMAP
+        ══════════════════════════════════════════ */
+        .roadmap-wrap { position: relative; max-width: 800px; margin: 0 auto; }
+        .roadmap-wrap::before {
+            content: ''; position: absolute; left: 24px; top: 0; bottom: 0; width: 2px;
+            background: linear-gradient(to bottom, var(--accent), var(--rose), transparent);
+        }
+        .rm-item { display: flex; gap: 2rem; margin-bottom: 2.5rem; }
+        .rm-dot {
+            width: 50px; height: 50px; border-radius: 50%; flex-shrink: 0;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.25rem; border: 2px solid var(--accent);
+            background: var(--bg); position: relative; z-index: 1;
+        }
+        .rm-item.active .rm-dot {
+            background: linear-gradient(135deg, var(--accent), var(--accent-l));
+            border-color: var(--accent-l); box-shadow: 0 0 20px rgba(124,58,237,.6);
+        }
+        .rm-body {
+            flex: 1; padding: 1.5rem 2rem; border-radius: var(--r);
+            background: rgba(124,58,237,.05); border: 1px solid rgba(124,58,237,.1);
+            transition: all var(--tr);
+        }
+        .rm-item.active .rm-body {
+            background: rgba(124,58,237,.1); border-color: rgba(124,58,237,.3);
+            box-shadow: 0 0 30px rgba(124,58,237,.1);
+        }
+        .rm-phase {
+            display: inline-flex; align-items: center; gap: .5rem; padding: .25rem .75rem;
+            background: rgba(124,58,237,.2); border-radius: 50px; font-size: .72rem;
+            font-weight: 700; color: var(--glow); text-transform: uppercase; letter-spacing: .05em; margin-bottom: .75rem;
+        }
+        .rm-item.active .rm-phase { background: rgba(34,197,94,.2); color: var(--green); }
+        .rm-title { font-size: 1.15rem; font-weight: 700; margin-bottom: .75rem; }
+        .rm-list { list-style: none; display: flex; flex-direction: column; gap: .5rem; }
+        .rm-list li { color: var(--t2); font-size: .9rem; display: flex; align-items: flex-start; gap: .5rem; }
+        .rm-list li::before { content: '→'; color: var(--glow); flex-shrink: 0; }
+
+        /* ══════════════════════════════════════════
+           BUSINESS MODEL
+        ══════════════════════════════════════════ */
+        .pricing-phones { display: flex; justify-content: center; gap: 3rem; margin-bottom: 4rem; flex-wrap: wrap; }
+        .pricing-phone-item { text-align: center; }
+        .pricing-phone-item .phone-frame { width: 220px; height: 440px; border-radius: 32px; overflow: hidden; border: 2px solid rgba(124,58,237,.35); box-shadow: 0 20px 60px rgba(124,58,237,.2); }
+        .pricing-phone-item .phone-frame img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+        .pricing-phone-label { margin-top: 1rem; font-weight: 700; color: var(--glow); font-size: 1rem; }
+        .pricing-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 1.5rem; }
+        .price-card {
+            padding: 2.5rem 2rem; border-radius: var(--r);
+            border: 1px solid rgba(124,58,237,.15); background: rgba(124,58,237,.05);
+            transition: all var(--tr); position: relative; overflow: hidden;
+        }
+        .price-card.featured { background: rgba(124,58,237,.12); border-color: rgba(124,58,237,.4); box-shadow: 0 0 40px rgba(124,58,237,.15); }
+        .price-card:hover { transform: translateY(-6px); border-color: rgba(124,58,237,.4); box-shadow: 0 20px 60px rgba(124,58,237,.2); }
+        .price-badge {
+            position: absolute; top: 1.25rem; right: 1.25rem; padding: .25rem .75rem;
+            background: linear-gradient(135deg, var(--accent), var(--rose));
+            border-radius: 50px; font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .1em;
+        }
+        .price-icon { font-size: 2rem; margin-bottom: 1rem; }
+        .price-name { font-size: 1.35rem; font-weight: 800; margin-bottom: .75rem; }
+        .price-amt { font-size: 2rem; font-weight: 900; color: var(--glow); margin-bottom: .25rem; }
+        .price-period { font-size: .85rem; color: var(--t2); margin-bottom: 1.5rem; }
+        .price-feats { list-style: none; display: flex; flex-direction: column; gap: .75rem; }
+        .price-feats li { display: flex; align-items: flex-start; gap: .625rem; color: var(--t2); font-size: .9rem; line-height: 1.5; }
+        .price-feats li::before { content: '✓'; color: var(--green); font-weight: 700; flex-shrink: 0; }
+
+        /* ══════════════════════════════════════════
+           TEAM
+        ══════════════════════════════════════════ */
+        .team-sec { background: var(--bg2); }
+        .team-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; max-width: 800px; margin: 0 auto; }
+        .team-card { padding: 2.5rem; border-radius: var(--r); text-align: center; transition: all var(--tr); }
+        .team-card:hover { transform: translateY(-6px); box-shadow: 0 20px 60px rgba(124,58,237,.2); border-color: rgba(124,58,237,.4); }
+        .team-avatar {
+            width: 80px; height: 80px; border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent), var(--rose));
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.75rem; font-weight: 900; color: #fff; margin: 0 auto 1.25rem;
+            box-shadow: 0 4px 20px rgba(124,58,237,.4);
+        }
+        .team-name { font-size: 1.35rem; font-weight: 800; margin-bottom: .25rem; }
+        .team-role { color: var(--glow); font-size: .85rem; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 1rem; }
+        .team-bio { color: var(--t2); font-size: .9rem; line-height: 1.7; margin-bottom: 1.5rem; }
+        .team-links { display: flex; flex-direction: column; gap: .5rem; }
+        .team-link { display: flex; align-items: center; justify-content: center; gap: .5rem; color: var(--t2); font-size: .85rem; transition: color var(--tr); }
+        .team-link:hover { color: var(--glow); }
+        .team-quote {
+            text-align: center; font-size: 1.05rem; color: var(--t2); font-style: italic;
+            margin: 3rem auto 0; padding: 1.5rem 2rem; max-width: 600px;
+            background: rgba(124,58,237,.06); border: 1px solid rgba(124,58,237,.1); border-radius: var(--r);
+        }
+
+        /* ══════════════════════════════════════════
+           CONTACT
+        ══════════════════════════════════════════ */
+        .contact-grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 3rem; align-items: start; }
+        .contact-col h3 { font-size: 1.5rem; font-weight: 700; margin-bottom: 2rem; }
+        .contact-list { list-style: none; display: flex; flex-direction: column; gap: 1rem; margin-bottom: 2.5rem; }
+        .contact-list li { display: flex; align-items: flex-start; gap: .875rem; color: var(--t2); font-size: .95rem; }
+        .c-icon {
+            width: 36px; height: 36px; background: rgba(124,58,237,.15); border-radius: 8px;
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 1rem;
+        }
+        .contact-list a { color: var(--t2); transition: color var(--tr); }
+        .contact-list a:hover { color: var(--glow); }
+        .social-row { display: flex; gap: 1rem; flex-wrap: wrap; }
+        .social-chip {
+            display: flex; align-items: center; gap: .5rem; padding: .625rem 1.25rem;
+            background: rgba(124,58,237,.1); border: 1px solid rgba(124,58,237,.2); border-radius: 50px;
+            color: var(--t2); font-size: .875rem; font-weight: 500; transition: all var(--tr);
+        }
+        .social-chip:hover { background: rgba(124,58,237,.25); border-color: var(--accent-l); color: #fff; transform: translateY(-2px); }
+
+        /* ── CHATBOT ── */
+        .chatbot {
+            border-radius: var(--r); overflow: hidden; display: flex;
+            flex-direction: column; height: 520px;
+        }
+        .chat-head {
+            padding: 1.25rem 1.5rem; background: rgba(124,58,237,.2);
+            border-bottom: 1px solid rgba(124,58,237,.2); display: flex; align-items: center; gap: .875rem;
+        }
+        .chat-ava {
+            width: 36px; height: 36px; border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent), var(--rose));
+            display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0;
+        }
+        .chat-head-info h4 { font-size: .95rem; font-weight: 700; }
+        .chat-online { display: flex; align-items: center; gap: .4rem; font-size: .75rem; color: var(--green); }
+        .chat-dot { width: 6px; height: 6px; background: var(--green); border-radius: 50%; animation: blink 2s ease-in-out infinite; }
+        @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: .3; } }
+        .chat-msgs {
+            flex: 1; overflow-y: auto; padding: 1.5rem; display: flex; flex-direction: column; gap: 1rem;
+            scrollbar-width: thin; scrollbar-color: rgba(124,58,237,.3) transparent;
+        }
+        .chat-msgs::-webkit-scrollbar { width: 4px; }
+        .chat-msgs::-webkit-scrollbar-thumb { background: rgba(124,58,237,.3); border-radius: 2px; }
+        .chat-msg { display: flex; gap: .75rem; max-width: 85%; }
+        .chat-msg.user { align-self: flex-end; flex-direction: row-reverse; }
+        .bubble { padding: .875rem 1.125rem; border-radius: 16px; font-size: .9rem; line-height: 1.6; }
+        .chat-msg.bot .bubble {
+            background: rgba(124,58,237,.15); border: 1px solid rgba(124,58,237,.2);
+            border-bottom-left-radius: 4px;
+        }
+        .chat-msg.user .bubble {
+            background: linear-gradient(135deg, var(--accent), var(--accent-l));
+            border-bottom-right-radius: 4px; color: #fff;
+        }
+        .msg-ava { width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--rose)); display: flex; align-items: center; justify-content: center; font-size: .85rem; flex-shrink: 0; align-self: flex-end; }
+        .typing { display: flex; gap: 4px; padding: .875rem 1.125rem; background: rgba(124,58,237,.15); border: 1px solid rgba(124,58,237,.2); border-radius: 16px; border-bottom-left-radius: 4px; width: fit-content; }
+        .tdot { width: 6px; height: 6px; background: var(--glow); border-radius: 50%; animation: tBounce 1.4s ease-in-out infinite; }
+        .tdot:nth-child(2) { animation-delay: .2s; }
+        .tdot:nth-child(3) { animation-delay: .4s; }
+        @keyframes tBounce { 0%,80%,100% { transform: translateY(0); } 40% { transform: translateY(-6px); } }
+        .chat-foot { padding: 1rem 1.25rem; border-top: 1px solid rgba(124,58,237,.15); background: rgba(124,58,237,.05); }
+        .api-notice {
+            padding: .75rem 1rem; margin-bottom: .75rem;
+            background: rgba(245,158,11,.1); border: 1px solid rgba(245,158,11,.2);
+            border-radius: 10px; font-size: .8rem; color: var(--yellow); display: none;
+        }
+        .api-notice.show { display: block; }
+        .api-row { display: flex; gap: .5rem; margin-top: .5rem; }
+        .api-input {
+            flex: 1; padding: .5rem .75rem; background: rgba(0,0,0,.3);
+            border: 1px solid rgba(245,158,11,.3); border-radius: 8px; color: #fff;
+            font-size: .8rem; font-family: inherit; outline: none;
+        }
+        .api-input::placeholder { color: rgba(255,255,255,.3); }
+        .api-save {
+            padding: .5rem .875rem; background: rgba(245,158,11,.25); border: 1px solid rgba(245,158,11,.4);
+            border-radius: 8px; color: var(--yellow); font-size: .8rem; font-weight: 600; cursor: pointer; font-family: inherit;
+        }
+        .api-save:hover { background: rgba(245,158,11,.4); }
+        .input-row { display: flex; gap: .75rem; align-items: flex-end; }
+        .chat-input {
+            flex: 1; padding: .875rem 1rem; background: rgba(0,0,0,.3);
+            border: 1px solid rgba(124,58,237,.2); border-radius: 12px; color: #fff;
+            font-size: .9rem; font-family: inherit; outline: none; resize: none;
+            max-height: 120px; min-height: 48px; transition: border-color var(--tr); line-height: 1.5;
+        }
+        .chat-input:focus { border-color: rgba(124,58,237,.5); }
+        .chat-input::placeholder { color: var(--t2); }
+        .send-btn {
+            width: 48px; height: 48px; background: linear-gradient(135deg, var(--accent), var(--accent-l));
+            border: none; border-radius: 12px; color: #fff; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            transition: all var(--tr); flex-shrink: 0; font-size: 1.1rem;
+        }
+        .send-btn:hover { transform: scale(1.05); box-shadow: 0 4px 16px rgba(124,58,237,.5); }
+        .send-btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+        /* ══════════════════════════════════════════
+           FOOTER
+        ══════════════════════════════════════════ */
+        .footer { background: #050008; border-top: 1px solid rgba(124,58,237,.1); padding: 3rem 0 2rem; }
+        .footer-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 2rem; margin-bottom: 2rem; }
+        .footer-brand { display: flex; align-items: center; gap: .75rem; }
+        .footer-brand img { height: 36px; width: 36px; object-fit: contain; border-radius: 8px; }
+        .footer-brand-text .brand-name {
+            font-size: 1rem; font-weight: 700;
+            background: linear-gradient(135deg,#fff,#c084fc);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .footer-brand-text .brand-tag { font-size: .8rem; color: var(--t2); margin-top: .2rem; }
+        .footer-socials { display: flex; gap: .75rem; justify-content: center; }
+        .footer-soc {
+            width: 40px; height: 40px; background: rgba(124,58,237,.1);
+            border: 1px solid rgba(124,58,237,.2); border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            color: var(--t2); transition: all var(--tr);
+        }
+        .footer-soc:hover { background: rgba(124,58,237,.25); border-color: var(--accent-l); color: #fff; transform: translateY(-2px); }
+        .footer-links { display: flex; justify-content: flex-end; gap: 1.5rem; }
+        .footer-links a { color: var(--t2); font-size: .8rem; transition: color var(--tr); }
+        .footer-links a:hover { color: var(--glow); }
+        .footer-bottom { border-top: 1px solid rgba(124,58,237,.08); padding-top: 1.5rem; text-align: center; color: var(--t2); font-size: .8rem; }
+
+        /* ══════════════════════════════════════════
+           RESPONSIVE
+        ══════════════════════════════════════════ */
+        @media (max-width: 1024px) {
+            .feature-block { gap: 3rem; }
+        }
+        @media (max-width: 768px) {
+            .section { padding: 80px 0; }
+            .nav-links { display: none; }
+            .hamburger { display: flex; }
+            .prob-sol-grid { grid-template-columns: 1fr; }
+            .stats-grid { grid-template-columns: 1fr; gap: 1rem; }
+            .feature-block { grid-template-columns: 1fr; gap: 2rem; margin-bottom: 4rem; }
+            .feature-block.rev { direction: ltr; }
+            .pricing-grid { grid-template-columns: 1fr; max-width: 400px; margin: 0 auto; }
+            .team-grid { grid-template-columns: 1fr; max-width: 400px; }
+            .contact-grid { grid-template-columns: 1fr; gap: 2rem; }
+            .footer-top { grid-template-columns: 1fr; text-align: center; }
+            .footer-brand { justify-content: center; }
+            .footer-links { justify-content: center; }
+            .chatbot { height: 460px; }
+            .phone-frame { width: 220px; }
+            .roadmap-wrap::before { left: 20px; }
+        }
+        @media (max-width: 480px) {
+            .hero-ctas { flex-direction: column; align-items: center; }
+            .btn { width: 100%; justify-content: center; max-width: 300px; }
+            .social-row { gap: .5rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="bg-orbs"></div>
+<canvas id="particles-canvas"></canvas>
+
+<!-- ══ NAVBAR ══ -->
+<nav class="navbar" id="navbar">
+    <div class="container">
+        <div class="nav-inner">
+            <a href="#" class="nav-brand">
+                <img src="Logo format aplication.png" alt="SportCompanion">
+                <span>SportCompanion</span>
+            </a>
+            <ul class="nav-links" id="nav-links">
+                <li><a href="#projet">Projet</a></li>
+                <li><a href="#fonctionnalites">Fonctionnalités</a></li>
+                <li><a href="#sports">Sports</a></li>
+                <li><a href="#roadmap">Roadmap</a></li>
+                <li><a href="#equipe">Équipe</a></li>
+                <li><a href="#contact">Contact</a></li>
+            </ul>
+            <button class="hamburger" id="hamburger" aria-label="Menu">
+                <span></span><span></span><span></span>
+            </button>
+        </div>
+    </div>
+</nav>
+
+<div class="mobile-menu" id="mobile-menu">
+    <a href="#projet" onclick="closeMM()">Projet</a>
+    <a href="#fonctionnalites" onclick="closeMM()">Fonctionnalités</a>
+    <a href="#sports" onclick="closeMM()">Sports</a>
+    <a href="#roadmap" onclick="closeMM()">Roadmap</a>
+    <a href="#equipe" onclick="closeMM()">Équipe</a>
+    <a href="#contact" onclick="closeMM()">Contact</a>
+</div>
+
+<!-- ══ HERO ══ -->
+<section class="hero" id="hero">
+    <div class="hero-bg"></div>
+    <div class="hero-content">
+        <img src="Logo format aplication.png" alt="SportCompanion" class="hero-logo">
+        <p class="hero-app-name"><span class="hero-sport">Sport</span><span class="hero-companion">Companion</span></p>
+        <div class="hero-divider"></div>
+        <h1 class="hero-title">Tout le sport amateur<br>en 1 clic.</h1>
+        <p class="hero-sub">L'application qui connecte organisateurs, participants et bénévoles autour du sport amateur en France.</p>
+        <div class="hero-ctas">
+            <button class="btn btn-primary" onclick="scrollToSection('#projet')">
+                Découvrir le projet
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </button>
+            <button class="btn btn-outline" onclick="scrollToSection('#contact')">Nous contacter</button>
+        </div>
+    </div>
+</section>
+
+<!-- ══ PROBLÈME / SOLUTION ══ -->
+<section class="section prob-sol" id="projet">
+    <div class="container">
+        <div class="section-header">
+            <h2 class="section-title">La solution qu'on apporte</h2>
+            <p class="section-subtitle">La première infrastructure digitale pour le sport amateur français.</p>
+        </div>
+        <div class="prob-sol-grid fade-up">
+            <div class="prob-card">
+                <div class="card-icon"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+                <h3 class="card-title">Le sport amateur souffre d'invisibilité</h3>
+                <p class="card-text">En France, le sport amateur manque cruellement de visibilité, particulièrement dans les zones rurales. Les clubs, associations et organisateurs peinent à diffuser leurs événements, les participants ne savent pas ce qui se passe près de chez eux, et la communication entre organisateurs et sportifs reste fragmentée, peu fluide, sans outil centralisé. Tous les sports sont concernés, ce qui freine la découverte de nouvelles disciplines et limite l'offre d'emploi dans le secteur.</p>
+            </div>
+            <div class="sol-card">
+                <div class="card-icon"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+                <h3 class="card-title">SportCompanion centralise tout</h3>
+                <p class="card-text">SportCompanion est la première plateforme qui centralise l'intégralité du sport amateur français sur une carte interactive. En un seul endroit, les utilisateurs peuvent découvrir des événements autour d'eux, s'inscrire pour participer, assister ou rejoindre l'organisation en tant que bénévole. Les organisateurs gèrent inscriptions et communication en un clic.</p>
+            </div>
+        </div>
+        <div class="stats-grid">
+            <div class="stat-card fade-up">
+                <div class="stat-emoji"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+                <div class="stat-value">16M</div>
+                <div class="stat-label">de licenciés sportifs en France</div>
+            </div>
+            <div class="stat-card fade-up d1">
+                <div class="stat-emoji"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4 8 4v14"/><path d="M9 21V12h6v9"/></svg></div>
+                <div class="stat-value">180 000</div>
+                <div class="stat-label">associations sportives actives</div>
+            </div>
+            <div class="stat-card fade-up d2" style="background:rgba(124,58,237,.12);border-color:rgba(124,58,237,.35);">
+                <div class="stat-emoji"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
+                <div class="stat-value">+1,5M</div>
+                <div class="stat-label">événements amateurs organisés chaque année en France</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ══ FONCTIONNALITÉS ══ -->
+<section class="section" id="fonctionnalites">
+    <div class="container">
+        <div class="section-header">
+            <h2 class="section-title">Des fonctionnalités pensées<br>pour le sport amateur</h2>
+            <p class="section-subtitle">Tous les outils dont les organisateurs et participants ont besoin réunis en un seul endroit.</p>
+        </div>
+
+        <!-- Feature 1 -->
+        <div class="feature-block fade-up">
+            <div class="feat-visual">
+                <div class="phone-frame">
+                    <img src="original-6312B061-E65B-42F1-91A0-403825568568.jpeg" alt="Carte interactive" loading="lazy">
+                </div>
+            </div>
+            <div class="feat-content">
+                <div class="feat-tag">Fonctionnalité phare</div>
+                <h3 class="feat-title"><span class="feat-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg></span>Carte interactive en temps réel</h3>
+                <p class="feat-text">Visualise instantanément tous les événements sportifs amateurs autour de toi sur une carte dynamique. Filtre par sport, niveau, date, distance ou type d'événement.</p>
+                <ul class="feat-list">
+                    <li>Tournois, entraînements, matchs amicaux, détections</li>
+                    <li>Couverture nationale : Paris, province, outre-mer</li>
+                    <li>Filtres intelligents pour trouver ce qui te convient</li>
+                    <li>Géolocalisation et rayon de recherche personnalisable</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Feature 2 -->
+        <div class="feature-block rev fade-up">
+            <div class="feat-visual">
+                <div class="phone-frame">
+                    <img src="original-6A397B28-F289-4572-98B5-E441DDF25E28.jpeg" alt="Communauté et profil" loading="lazy">
+                </div>
+            </div>
+            <div class="feat-content">
+                <div class="feat-tag">Aspect social</div>
+                <h3 class="feat-title"><span class="feat-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>Une vraie communauté sportive</h3>
+                <p class="feat-text">Ajoute tes amis, suis leur activité, et rejoins ou crée des événements ensemble. Contacte directement les organisateurs via la messagerie intégrée.</p>
+                <ul class="feat-list">
+                    <li>Profil sportif personnalisé avec tes disciplines</li>
+                    <li>Messagerie directe avec organisateurs et amis</li>
+                    <li>Historique de tes événements passés et à venir</li>
+                    <li>Communauté nationale de sportifs amateurs</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Feature 3 -->
+        <div class="feature-block fade-up">
+            <div class="feat-content">
+                <div class="feat-tag">Premium · IA</div>
+                <h3 class="feat-title"><span class="feat-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="6" height="6"/><path d="M3 9h2M3 12h2M3 15h2M19 9h2M19 12h2M19 15h2M9 3v2M12 3v2M15 3v2M9 19v2M12 19v2M15 19v2"/><rect x="5" y="5" width="14" height="14" rx="2"/></svg></span>Coach IA intégré</h3>
+                <p class="feat-text">Un assistant IA spécialisé sport pour t'accompagner au-delà des événements. Nutrition, préparation mentale, prévention des blessures, conseils techniques — disponible 24h/24.</p>
+                <ul class="feat-list">
+                    <li>Nutrition et récupération personnalisées</li>
+                    <li>Préparation mentale et motivation</li>
+                    <li>Prévention et gestion des blessures</li>
+                    <li>Conseils techniques adaptés à ton niveau</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="jobs-box fade-up">
+            <h3><span class="feat-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg></span>L'emploi sportif, directement sur l'app</h3>
+            <p>SportCompanion va plus loin que la simple participation. Sur chaque événement, des offres de travail ou de bénévolat peuvent être publiées par l'organisateur : arbitres, photographes, logisticiens, animateurs... Un levier concret pour l'emploi dans le secteur sportif amateur.</p>
+        </div>
+    </div>
+</section>
+
+<!-- ══ SPORTS ══ -->
+<section class="section sports-sec" id="sports">
+    <div class="container">
+        <div class="section-header">
+            <h2 class="section-title">Tous tes sports,<br>au même endroit</h2>
+            <p class="section-subtitle">Plus de 100 sports sont couverts au lancement — des sports les plus populaires aux plus émergents</p>
+        </div>
+        <div class="sports-marquee fade-up">
+            <!-- Row 1 — left scroll -->
+            <div class="sm-track sm-track--left">
+                <div class="sm-card"><img src="https://images.unsplash.com/photo-1431324155629-1a6deb1dec8d?w=520&q=70&auto=format&fit=crop" loading="lazy" alt="Football"><div class="sm-card-label">Football</div></div>
+                <div class="sm-card"><img src="https://images.unsplash.com/photo-1622279457486-62dcc4a431d6?w=520&q=70&auto=format&fit=crop" loading="lazy" alt="Tennis"><div class="sm-card-label">Tennis</div></div>
+                <div class="sm-card"><img src="https://images.unsplash.com/photo-1546519638-68e109498ffc?w=520&q=70&auto=format&fit=crop" loading="lazy" alt="Basketball"><div class="sm-card-label">Basketball</div></div>
+                <div class="sm-card"><img src="https://media.istockphoto.com/id/1058831162/fr/photo/blocage-pendant-le-match-de-rugby.jpg?s=612x612&w=0&k=20&c=g38hXHnwFRQwXkUssMCrcrCn3MghIf6wyPrGI3xdsvI=" loading="lazy" alt="Rugby"><div class="sm-card-label">Rugby</div></div>
+                <div class="sm-card"><img src="https://images.unsplash.com/photo-1530549387789-4c1017266635?w=520&q=70&auto=format&fit=crop" loading="lazy" alt="Natation"><div class="sm-card-label">Natation</div></div>
+                <div class="sm-card"><img src="https://images.unsplash.com/photo-1541625602330-2277a4c46182?w=520&q=70&auto=format&fit=crop" loading="lazy" alt="Cyclisme"><div class="sm-card-label">Cyclisme</div></div>
+                <div class="sm-card"><img src="https://www.sportune.fr/wp-content/uploads/2018/09/sejour-golf.jpg" loading="lazy" alt="Golf"><div class="sm-card-label">Golf</div></div>
+                <div class="sm-card"><img src="https://images.unsplash.com/photo-1551698618-1dfe5d97d256?w=520&q=70&auto=format&fit=crop" loading="lazy" alt="Ski Alpin"><div class="sm-card-label">Ski Alpin</div></div>
+                <div class="sm-card"><img src="https://images.unsplash.com/photo-1502680390469-be75c86b636f?w=520&q=70&auto=format&fit=crop" loading="lazy" alt="Surf"><div class="sm-card-label">Surf</div></div>
+                <div class="sm-card"><img src="https://images.unsplash.com/photo-1522163182402-834f871fd851?w=520&q=70&auto=format&fit=crop" loading="lazy" alt="Escalade"><div class="sm-card-label">Escalade</div></div>
+                <div class="sm-card"><img src="https://images.unsplash.com/photo-1552674605-db6ffd4facb5?w=520&q=70&auto=format&fit=crop" loading="lazy" alt="Athlétisme"><div class="sm-card-label">Athlétisme</div></div>
+                <div class="sm-card"><img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSb3_LJ3PDS3li-Eo0xqr46Wu-srcWtkE3M0g&s" loading="lazy" alt="Handball"><div class="sm-card-label">Handball</div></div>
+                <div class="sm-card"><img src="https://www.saintpriest-triathlon.fr/wp-content/uploads/2025/02/coaching-triathlon-mythe-accelerateur-performance-1024x576.jpg" loading="lazy" alt="Triathlon"><div class="sm-card-label">Triathlon</div></div>
+                <div class="sm-card"><img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQHG9ufSRW9yITlwvS9KoVyXld_jf_Q-GUTEw&s" loading="lazy" alt="Aviron"><div class="sm-card-label">Aviron</div></div>
+                <div class="sm-card"><img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQl18Xt9yA1gGEoemRAY_L6BAtvZSTRl6rZJA&s" loading="lazy" alt="Voile"><div class="sm-card-label">Voile</div></div>
+                <div class="sm-card"><img src="https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?w=520&q=70&auto=format&fit=crop" loading="lazy" alt="Canoë-Kayak"><div class="sm-card-label">Canoë-Kayak</div></div>
+                <!-- duplicate for seamless loop -->
+                <div class="sm-card"><img src="https://images.unsplash.com/photo-1431324155629-1a6deb1dec8d?w=520&q=70&auto=format&fit=crop" loading="lazy" alt="Football"><div class="sm-card-label">Football</div></div>
+                <div class="sm-card"><img src="https://images.unsplash.com/photo-1622279457486-62dcc4a431d6?w=520&q=70&auto=format&fit=crop" loading="lazy" alt="Tennis"><div class="sm-card-label">Tennis</div></div>
+                <div class="sm-card"><img src="https://images.unsplash.com/photo-1546519638-68e109498ffc?w=520&q=70&auto=format&fit=crop" loading="lazy" alt="Basketball"><div class="sm-card-label">Basketball</div></div>
+                <div class="sm-card"><img src="https://media.istockphoto.com/id/1058831162/fr/photo/blocage-pendant-le-match-de-rugby.jpg?s=612x612&w=0&k=20&c=g38hXHnwFRQwXkUssMCrcrCn3MghIf6wyPrGI3xdsvI=" loading="lazy" alt="Rugby"><div class="sm-card-label">Rugby</div></div>
+                <div class="sm-card"><img src="https://images.unsplash.com/photo-1530549387789-4c1017266635?w=520&q=70&auto=format&fit=crop" loading="lazy" alt="Natation"><div class="sm-card-label">Natation</div></div>
+                <div class="sm-card"><img src="https://images.unsplash.com/photo-1541625602330-2277a4c46182?w=520&q=70&auto=format&fit=crop" loading="lazy" alt="Cyclisme"><div class="sm-card-label">Cyclisme</div></div>
+                <div class="sm-card"><img src="https://www.sportune.fr/wp-content/uploads/2018/09/sejour-golf.jpg" loading="lazy" alt="Golf"><div class="sm-card-label">Golf</div></div>
+                <div class="sm-card"><img src="https://images.unsplash.com/photo-1551698618-1dfe5d97d256?w=520&q=70&auto=format&fit=crop" loading="lazy" alt="Ski Alpin"><div class="sm-card-label">Ski Alpin</div></div>
+                <div class="sm-card"><img src="https://images.unsplash.com/photo-1502680390469-be75c86b636f?w=520&q=70&auto=format&fit=crop" loading="lazy" alt="Surf"><div class="sm-card-label">Surf</div></div>
+                <div class="sm-card"><img src="https://images.unsplash.com/photo-1522163182402-834f871fd851?w=520&q=70&auto=format&fit=crop" loading="lazy" alt="Escalade"><div class="sm-card-label">Escalade</div></div>
+                <div class="sm-card"><img src="https://images.unsplash.com/photo-1552674605-db6ffd4facb5?w=520&q=70&auto=format&fit=crop" loading="lazy" alt="Athlétisme"><div class="sm-card-label">Athlétisme</div></div>
+                <div class="sm-card"><img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSb3_LJ3PDS3li-Eo0xqr46Wu-srcWtkE3M0g&s" loading="lazy" alt="Handball"><div class="sm-card-label">Handball</div></div>
+                <div class="sm-card"><img src="https://www.saintpriest-triathlon.fr/wp-content/uploads/2025/02/coaching-triathlon-mythe-accelerateur-performance-1024x576.jpg" loading="lazy" alt="Triathlon"><div class="sm-card-label">Triathlon</div></div>
+                <div class="sm-card"><img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQHG9ufSRW9yITlwvS9KoVyXld_jf_Q-GUTEw&s" loading="lazy" alt="Aviron"><div class="sm-card-label">Aviron</div></div>
+                <div class="sm-card"><img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQl18Xt9yA1gGEoemRAY_L6BAtvZSTRl6rZJA&s" loading="lazy" alt="Voile"><div class="sm-card-label">Voile</div></div>
+                <div class="sm-card"><img src="https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?w=520&q=70&auto=format&fit=crop" loading="lazy" alt="Canoë-Kayak"><div class="sm-card-label">Canoë-Kayak</div></div>
+            </div>
+            <!-- Row 2 — right scroll -->
+            <div class="sm-track sm-track--right">
+                <div class="sm-card"><img src="https://blog.cap-adrenaline.com/wp-content/uploads/2022/03/equipement-cours-equitation.jpg" loading="lazy" alt="Équitation"><div class="sm-card-label">Équitation</div></div>
+                <div class="sm-card"><img src="https://images.unsplash.com/photo-1549719386-74dfcbf7dbed?w=520&q=70&auto=format&fit=crop" loading="lazy" alt="Boxe"><div class="sm-card-label">Boxe</div></div>
+                <div class="sm-card"><img src="https://images.unsplash.com/photo-1506126613408-eca07ce68773?w=520&q=70&auto=format&fit=crop" loading="lazy" alt="Yoga"><div class="sm-card-label">Yoga</div></div>
+                <div class="sm-card"><img src="https://static.euronews.com/articles/stories/07/64/08/28/808x456_cmsv2_23213adf-9bce-50d0-a02e-df77b1448b98-7640828.jpg" loading="lazy" alt="Paddle"><div class="sm-card-label">Paddle</div></div>
+                <div class="sm-card"><img src="https://images.unsplash.com/photo-1592656094267-764a45160876?w=520&q=70&auto=format&fit=crop" loading="lazy" alt="Volleyball"><div class="sm-card-label">Volleyball</div></div>
+                <div class="sm-card"><img src="https://www.ffjudo.com/photo-contenu/210_1664893146_05df8652fa5d8f0525ef.jpg" loading="lazy" alt="Judo"><div class="sm-card-label">Judo</div></div>
+                <div class="sm-card"><img src="https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?w=520&q=70&auto=format&fit=crop" loading="lazy" alt="Badminton"><div class="sm-card-label">Badminton</div></div>
+                <div class="sm-card"><img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRQezCDFRgOCKKThVO04ToIDnCQH_obAIZeHQ&s" loading="lazy" alt="Tennis de table"><div class="sm-card-label">Tennis de table</div></div>
+                <div class="sm-card"><img src="https://images.unsplash.com/photo-1476480862126-209bfaa8edc8?w=520&q=70&auto=format&fit=crop" loading="lazy" alt="Running"><div class="sm-card-label">Running</div></div>
+                <div class="sm-card"><img src="https://images.unsplash.com/photo-1549060279-7e168fcee0c2?w=520&q=70&auto=format&fit=crop" loading="lazy" alt="Musculation"><div class="sm-card-label">Musculation</div></div>
+                <div class="sm-card"><img src="https://images.unsplash.com/photo-1555597673-b21d5c935865?w=520&q=70&auto=format&fit=crop" loading="lazy" alt="Karaté"><div class="sm-card-label">Karaté</div></div>
+                <div class="sm-card"><img src="https://noho-wp-production.alwaysdata.net/wp-content/uploads/2024/06/2-300x144.png" loading="lazy" alt="Escrime"><div class="sm-card-label">Escrime</div></div>
+                <div class="sm-card"><img src="https://www.mangerbouger.fr/var/mb/storage/images/_aliases/reference/2/4/4/5/5442-2-eng-GB/activite_physique_petanque.jpg" loading="lazy" alt="Pétanque"><div class="sm-card-label">Pétanque</div></div>
+                <div class="sm-card"><img src="https://www.polyglidesyntheticice.com/cdn/shop/articles/hockey_practice_equipment_986x.png?v=1714481870" loading="lazy" alt="Hockey"><div class="sm-card-label">Hockey</div></div>
+                <div class="sm-card"><img src="https://anjousportnature.com/wp-content/uploads/28-DSC07005-%C2%A9Plessis-Nicolas_-scaled.jpg" loading="lazy" alt="Tir à l'arc"><div class="sm-card-label">Tir à l'arc</div></div>
+                <div class="sm-card"><img src="https://media.istockphoto.com/id/1865437198/fr/photo/gymnaste-f%C3%A9minine-qualifi%C3%A9e-pratiquant-l%C3%A9quilibre-sur-les-mains-dun-cerf-unique.jpg?s=612x612&w=0&k=20&c=XUes5r_jAnajA_cuJUzKr2u1rqS2tyaMRXu8PureDpY=" loading="lazy" alt="Gymnastique"><div class="sm-card-label">Gymnastique</div></div>
+                <!-- duplicate for seamless loop -->
+                <div class="sm-card"><img src="https://blog.cap-adrenaline.com/wp-content/uploads/2022/03/equipement-cours-equitation.jpg" loading="lazy" alt="Équitation"><div class="sm-card-label">Équitation</div></div>
+                <div class="sm-card"><img src="https://images.unsplash.com/photo-1549719386-74dfcbf7dbed?w=520&q=70&auto=format&fit=crop" loading="lazy" alt="Boxe"><div class="sm-card-label">Boxe</div></div>
+                <div class="sm-card"><img src="https://images.unsplash.com/photo-1506126613408-eca07ce68773?w=520&q=70&auto=format&fit=crop" loading="lazy" alt="Yoga"><div class="sm-card-label">Yoga</div></div>
+                <div class="sm-card"><img src="https://static.euronews.com/articles/stories/07/64/08/28/808x456_cmsv2_23213adf-9bce-50d0-a02e-df77b1448b98-7640828.jpg" loading="lazy" alt="Paddle"><div class="sm-card-label">Paddle</div></div>
+                <div class="sm-card"><img src="https://images.unsplash.com/photo-1592656094267-764a45160876?w=520&q=70&auto=format&fit=crop" loading="lazy" alt="Volleyball"><div class="sm-card-label">Volleyball</div></div>
+                <div class="sm-card"><img src="https://www.ffjudo.com/photo-contenu/210_1664893146_05df8652fa5d8f0525ef.jpg" loading="lazy" alt="Judo"><div class="sm-card-label">Judo</div></div>
+                <div class="sm-card"><img src="https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?w=520&q=70&auto=format&fit=crop" loading="lazy" alt="Badminton"><div class="sm-card-label">Badminton</div></div>
+                <div class="sm-card"><img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRQezCDFRgOCKKThVO04ToIDnCQH_obAIZeHQ&s" loading="lazy" alt="Tennis de table"><div class="sm-card-label">Tennis de table</div></div>
+                <div class="sm-card"><img src="https://images.unsplash.com/photo-1476480862126-209bfaa8edc8?w=520&q=70&auto=format&fit=crop" loading="lazy" alt="Running"><div class="sm-card-label">Running</div></div>
+                <div class="sm-card"><img src="https://images.unsplash.com/photo-1549060279-7e168fcee0c2?w=520&q=70&auto=format&fit=crop" loading="lazy" alt="Musculation"><div class="sm-card-label">Musculation</div></div>
+                <div class="sm-card"><img src="https://images.unsplash.com/photo-1555597673-b21d5c935865?w=520&q=70&auto=format&fit=crop" loading="lazy" alt="Karaté"><div class="sm-card-label">Karaté</div></div>
+                <div class="sm-card"><img src="https://noho-wp-production.alwaysdata.net/wp-content/uploads/2024/06/2-300x144.png" loading="lazy" alt="Escrime"><div class="sm-card-label">Escrime</div></div>
+                <div class="sm-card"><img src="https://www.mangerbouger.fr/var/mb/storage/images/_aliases/reference/2/4/4/5/5442-2-eng-GB/activite_physique_petanque.jpg" loading="lazy" alt="Pétanque"><div class="sm-card-label">Pétanque</div></div>
+                <div class="sm-card"><img src="https://www.polyglidesyntheticice.com/cdn/shop/articles/hockey_practice_equipment_986x.png?v=1714481870" loading="lazy" alt="Hockey"><div class="sm-card-label">Hockey</div></div>
+                <div class="sm-card"><img src="https://anjousportnature.com/wp-content/uploads/28-DSC07005-%C2%A9Plessis-Nicolas_-scaled.jpg" loading="lazy" alt="Tir à l'arc"><div class="sm-card-label">Tir à l'arc</div></div>
+                <div class="sm-card"><img src="https://media.istockphoto.com/id/1865437198/fr/photo/gymnaste-f%C3%A9minine-qualifi%C3%A9e-pratiquant-l%C3%A9quilibre-sur-les-mains-dun-cerf-unique.jpg?s=612x612&w=0&k=20&c=XUes5r_jAnajA_cuJUzKr2u1rqS2tyaMRXu8PureDpY=" loading="lazy" alt="Gymnastique"><div class="sm-card-label">Gymnastique</div></div>
+            </div>
+        </div>
+        <p class="sports-note fade-up">SportCompanion est pensé pour couvrir absolument tous les sports pratiqués en France hexagonale et en outre-mer, amateurs comme semi-professionnels.</p>
+    </div>
+</section>
+
+<!-- ══ ROADMAP ══ -->
+<section class="section" id="roadmap">
+    <div class="container">
+        <div class="section-header">
+            <h2 class="section-title">Notre feuille de route</h2>
+            <p class="section-subtitle">De la conception au déploiement national, étape par étape.</p>
+        </div>
+        <div class="roadmap-wrap fade-up">
+            <div class="rm-item active">
+                <div class="rm-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+                <div class="rm-body">
+                    <div class="rm-phase">Phase 1 · En cours</div>
+                    <div class="rm-title">Cadrage MVP</div>
+                    <ul class="rm-list">
+                        <li>Spécifications techniques, maquettes, choix technologiques</li>
+                        <li>Dépôt de marque SportCompanion™</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="rm-item">
+                <div class="rm-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div>
+                <div class="rm-body">
+                    <div class="rm-phase">Phase 2</div>
+                    <div class="rm-title">Développement MVP</div>
+                    <ul class="rm-list">
+                        <li>Carte interactive des activités</li>
+                        <li>Création et inscription aux événements</li>
+                        <li>Système de notifications</li>
+                        <li>Outils de modération basiques</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="rm-item">
+                <div class="rm-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M9 3v8L4 19a2 2 0 0 0 1.8 2.7h12.4A2 2 0 0 0 20 19l-5-8V3"/></svg></div>
+                <div class="rm-body">
+                    <div class="rm-phase">Phase 3</div>
+                    <div class="rm-title">Bêta fermée</div>
+                    <ul class="rm-list">
+                        <li>Tests au sein des campus ESSCA</li>
+                        <li>Simulation du territoire français</li>
+                        <li>Collecte de retours utilisateurs en conditions réelles</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="rm-item">
+                <div class="rm-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/></svg></div>
+                <div class="rm-body">
+                    <div class="rm-phase">Phase 4</div>
+                    <div class="rm-title">Lancement public</div>
+                    <ul class="rm-list">
+                        <li>Ouverture à tous les organisateurs et utilisateurs</li>
+                        <li>Premières actions d'acquisition</li>
+                        <li>Partenariats avec clubs et associations locaux</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="rm-item">
+                <div class="rm-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+                <div class="rm-body">
+                    <div class="rm-phase">Phase 5 · V1</div>
+                    <div class="rm-title">Fonctions sociales avancées</div>
+                    <ul class="rm-list">
+                        <li>Système d'amis complet</li>
+                        <li>Messagerie enrichie</li>
+                        <li>Outils organisateurs avancés (statistiques, export)</li>
+                        <li>Jobs et bénévolat sur événements</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="rm-item">
+                <div class="rm-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="6" height="6"/><path d="M3 9h2M3 12h2M3 15h2M19 9h2M19 12h2M19 15h2M9 3v2M12 3v2M15 3v2M9 19v2M12 19v2M15 19v2"/><rect x="5" y="5" width="14" height="14" rx="2"/></svg></div>
+                <div class="rm-body">
+                    <div class="rm-phase">Phase 6 · V2</div>
+                    <div class="rm-title">Intelligence Artificielle</div>
+                    <ul class="rm-list">
+                        <li>Coach IA sportif intégré</li>
+                        <li>Recommandations personnalisées</li>
+                        <li>Contenu pédagogique et vidéos d'experts</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ══ MODÈLE ÉCONOMIQUE ══ -->
+<section class="section" style="background:var(--bg2);" id="modele">
+    <div class="container">
+        <div class="section-header">
+            <h2 class="section-title">Un modèle freemium<br>pensé pour durer</h2>
+            <p class="section-subtitle">Gratuit pour les sportifs, premium pour ceux qui veulent plus.</p>
+        </div>
+        <div class="pricing-grid fade-up">
+            <div class="price-card">
+                <div class="price-icon"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg></div>
+                <div class="price-name">Gratuit</div>
+                <div class="price-amt">0 €</div>
+                <div class="price-period">Pour tous les utilisateurs</div>
+                <ul class="price-feats">
+                    <li>Carte interactive des événements</li>
+                    <li>Événements privés uniquement</li>
+                    <li>Coach IA (3 messages)</li>
+                    <li>Ajout d'amis et profil sportif</li>
+                    <li>Messagerie avec les organisateurs</li>
+                </ul>
+            </div>
+            <div class="price-card featured">
+                <div class="price-badge">Populaire ⭐</div>
+                <div class="price-icon"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+                <div class="price-name">Pro Utilisateur</div>
+                <div class="price-amt">4,99 €</div>
+                <div class="price-period">/mois &nbsp;·&nbsp; <strong style="color:var(--green)">39,99€/an</strong> &nbsp;<span style="background:var(--green);color:#000;padding:.15rem .5rem;border-radius:20px;font-size:.7rem;font-weight:800;">-33%</span></div>
+                <ul class="price-feats">
+                    <li>Créer des événements publics</li>
+                    <li>Suivre clubs &amp; orgas + notifications</li>
+                    <li>Coach IA illimité 24h/24</li>
+                    <li>Aucune publicité</li>
+                    <li>Badge Pro visible sur ton profil</li>
+                    <li>Stats complètes de tes événements</li>
+                </ul>
+                <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:1.75rem;">Essai gratuit 7 jours →</button>
+                <p style="text-align:center;font-size:.8rem;color:var(--t2);margin-top:.6rem;">Sans engagement · Annule à tout moment</p>
+            </div>
+            <div class="price-card">
+                <div class="price-icon"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4 8 4v14"/><path d="M9 21V12h6v9"/></svg></div>
+                <div class="price-name">Pro Club</div>
+                <div class="price-amt">20 €</div>
+                <div class="price-period">/mois &nbsp;·&nbsp; <strong style="color:var(--green)">192€/an</strong> &nbsp;<span style="background:var(--green);color:#000;padding:.15rem .5rem;border-radius:20px;font-size:.7rem;font-weight:800;">-20%</span></div>
+                <ul class="price-feats">
+                    <li>Tout le plan Pro Utilisateur</li>
+                    <li>Accès aux 50+ prestataires</li>
+                    <li>Gestion complète de votre club</li>
+                    <li>Support prioritaire Club 7j/7</li>
+                    <li>Stats complètes des événements</li>
+                </ul>
+                <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:1.75rem;">Essai gratuit 7 jours →</button>
+                <p style="text-align:center;font-size:.8rem;color:var(--t2);margin-top:.6rem;">Sans engagement · Annule à tout moment</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ══ ÉQUIPE ══ -->
+<section class="section team-sec" id="equipe">
+    <div class="container">
+        <div class="section-header">
+            <h2 class="section-title">Derrière SportCompanion</h2>
+            <p class="section-subtitle">Deux étudiants entrepreneurs convaincus que le sport amateur mérite son infrastructure digitale.</p>
+        </div>
+        <div class="team-grid fade-up">
+            <div class="team-card glass">
+                <div class="team-avatar">HS</div>
+                <div class="team-name">Hugo Salembier</div>
+                <div class="team-role">Fondateur</div>
+                <p class="team-bio">Étudiant à l'ESSCA (école de commerce). Passionné de rugby et de natation sauvetage compétitive. Porteur du projet SportCompanion depuis sa conception.</p>
+                <div class="team-links">
+                    <a href="mailto:hugo.salembier@essca.eu" class="team-link"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg> hugo.salembier@essca.eu</a>
+                    <a href="tel:0633639605" class="team-link"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.6 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg> 06 33 63 96 05</a>
+                </div>
+            </div>
+            <div class="team-card glass">
+                <div class="team-avatar">MB</div>
+                <div class="team-name">Matthieu Brubach</div>
+                <div class="team-role">Co-fondateur</div>
+                <p class="team-bio">Étudiant à l'ESSCA (école de commerce). Co-porteur du projet et collaborateur clé sur le développement stratégique de SportCompanion.</p>
+                <div class="team-links">
+                    <a href="mailto:matthieu.brubach@essca.eu" class="team-link"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg> matthieu.brubach@essca.eu</a>
+                    <a href="tel:0667996379" class="team-link"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.6 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg> 06 67 99 63 79</a>
+                </div>
+            </div>
+        </div>
+        <p class="team-quote fade-up">"Deux étudiants entrepreneurs convaincus que le sport amateur mérite enfin son infrastructure digitale."</p>
+    </div>
+</section>
+
+<!-- ══ CONTACT ══ -->
+<section class="section" id="contact">
+    <div class="container">
+        <div class="section-header">
+            <h2 class="section-title">On vous répond</h2>
+            <p class="section-subtitle">Une question, un partenariat, une opportunité ? Parlons-en.</p>
+        </div>
+        <div class="contact-grid fade-up">
+            <div class="contact-col">
+                <h3>Nous contacter</h3>
+                <ul class="contact-list">
+                    <li>
+                        <span class="c-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></span>
+                        <div>
+                            <div><a href="mailto:hugo.salembier@essca.eu">hugo.salembier@essca.eu</a></div>
+                            <div><a href="mailto:matthieu.brubach@essca.eu">matthieu.brubach@essca.eu</a></div>
+                        </div>
+                    </li>
+                    <li>
+                        <span class="c-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.6 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span>
+                        <div>
+                            <div><a href="tel:0633639605">06 33 63 96 05</a> — Hugo</div>
+                            <div><a href="tel:0667996379">06 67 99 63 79</a> — Matthieu</div>
+                        </div>
+                    </li>
+                </ul>
+                <div class="social-row">
+                    <a href="https://www.linkedin.com/company/sportcompanion/" target="_blank" rel="noopener" class="social-chip">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+                        LinkedIn
+                    </a>
+                    <a href="https://www.instagram.com/sport_companion/" target="_blank" rel="noopener" class="social-chip">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+                        Instagram
+                    </a>
+                    <a href="https://www.youtube.com/@SportCompanion" target="_blank" rel="noopener" class="social-chip">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 00-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 00.502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 002.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 002.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                        YouTube
+                    </a>
+                </div>
+            </div>
+
+            <!-- CHATBOT -->
+            <div class="chatbot glass">
+                <div class="chat-head">
+                    <div class="chat-ava"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+                    <div class="chat-head-info">
+                        <h4>SportCompanion Assistant</h4>
+                        <div class="chat-online"><div class="chat-dot"></div>En ligne · Propulsé par Claude AI</div>
+                    </div>
+                </div>
+                <div class="chat-msgs" id="chat-msgs">
+                    <div class="chat-msg bot">
+                        <div class="msg-ava"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+                        <div class="bubble">Bonjour ! Je suis l'assistant SportCompanion. Posez-moi vos questions sur le projet, les fonctionnalités, l'équipe ou notre modèle économique. Je suis là pour vous aider !</div>
+                    </div>
+                </div>
+                <div class="chat-foot">
+                    <div class="api-notice" id="api-notice">
+                        <strong>Clé API Anthropic requise</strong> pour activer le chatbot.
+                        <div class="api-row">
+                            <input type="password" class="api-input" id="api-in" placeholder="sk-ant-api03-...">
+                            <button class="api-save" onclick="saveKey()">Sauvegarder</button>
+                        </div>
+                    </div>
+                    <div class="input-row">
+                        <textarea class="chat-input" id="chat-in" placeholder="Posez votre question..." rows="1"></textarea>
+                        <button class="send-btn" id="send-btn" onclick="sendMsg()">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ══ FOOTER ══ -->
+<footer class="footer">
+    <div class="container">
+        <div class="footer-top">
+            <div class="footer-brand">
+                <img src="Logo format aplication.png" alt="SportCompanion">
+                <div class="footer-brand-text">
+                    <div class="brand-name">SportCompanion™</div>
+                    <div class="brand-tag">Tout le sport amateur en 1 clic.</div>
+                </div>
+            </div>
+            <div class="footer-socials">
+                <a href="https://www.linkedin.com/company/sportcompanion/" target="_blank" rel="noopener" class="footer-soc" title="LinkedIn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+                </a>
+                <a href="https://www.instagram.com/sport_companion/" target="_blank" rel="noopener" class="footer-soc" title="Instagram">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+                </a>
+                <a href="https://www.youtube.com/@SportCompanion" target="_blank" rel="noopener" class="footer-soc" title="YouTube">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 00-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 00.502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 002.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 002.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                </a>
+            </div>
+            <div class="footer-links">
+                <a href="#">Politique de confidentialité</a>
+                <a href="#">Mentions légales</a>
+            </div>
+        </div>
+        <div class="footer-bottom">© 2025 SportCompanion. Tous droits réservés.</div>
+    </div>
+</footer>
+
+<script>
+// ── PARTICLES ──
+(function(){
+    const c = document.getElementById('particles-canvas');
+    const ctx = c.getContext('2d');
+    let pts = [];
+    function resize(){ c.width = innerWidth; c.height = innerHeight; }
+    function mkPt(){ return { x: Math.random()*c.width, y: Math.random()*c.height, vx:(Math.random()-.5)*.3, vy:(Math.random()-.5)*.3, r: Math.random()*1.5+.5, o: Math.random()*.4+.1, col: Math.random()>.5?'124,58,237':'196,132,252' }; }
+    function init(){ resize(); pts=[]; const n=Math.min(70,Math.floor(innerWidth/18)); for(let i=0;i<n;i++) pts.push(mkPt()); }
+    function draw(){
+        ctx.clearRect(0,0,c.width,c.height);
+        pts.forEach((p,i)=>{
+            p.x+=p.vx; p.y+=p.vy;
+            if(p.x<0) p.x=c.width; if(p.x>c.width) p.x=0;
+            if(p.y<0) p.y=c.height; if(p.y>c.height) p.y=0;
+            ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+            ctx.fillStyle=`rgba(${p.col},${p.o})`; ctx.fill();
+            for(let j=i+1;j<pts.length;j++){
+                const q=pts[j], dx=p.x-q.x, dy=p.y-q.y, d=Math.sqrt(dx*dx+dy*dy);
+                if(d<90){ ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(q.x,q.y); ctx.strokeStyle=`rgba(124,58,237,${.07*(1-d/90)})`; ctx.lineWidth=.5; ctx.stroke(); }
+            }
+        });
+        requestAnimationFrame(draw);
+    }
+    window.addEventListener('resize',init);
+    init(); draw();
+})();
+
+// ── NAVBAR SCROLL ──
+const navbar = document.getElementById('navbar');
+window.addEventListener('scroll',()=>{ navbar.classList.toggle('scrolled', scrollY>50); });
+
+// ── ACTIVE NAV ──
+const allSections = document.querySelectorAll('section[id]');
+const navAs = document.querySelectorAll('.nav-links a');
+const secObs = new IntersectionObserver(entries=>{
+    entries.forEach(e=>{ if(e.isIntersecting){ navAs.forEach(a=>{ a.classList.toggle('active', a.getAttribute('href')==='#'+e.target.id); }); } });
+}, { threshold:.25, rootMargin:'-70px 0px -70px 0px' });
+allSections.forEach(s=>secObs.observe(s));
+
+// ── MOBILE MENU ──
+const ham = document.getElementById('hamburger');
+const mm = document.getElementById('mobile-menu');
+ham.addEventListener('click',()=>{ ham.classList.toggle('open'); mm.classList.toggle('open'); document.body.style.overflow = mm.classList.contains('open')?'hidden':''; });
+function closeMM(){ ham.classList.remove('open'); mm.classList.remove('open'); document.body.style.overflow=''; }
+
+// ── SCROLL HELPER ──
+function scrollToSection(sel){ document.querySelector(sel).scrollIntoView({behavior:'smooth'}); }
+
+// ── FADE-UP OBSERVER ──
+const fadeObs = new IntersectionObserver(entries=>{
+    entries.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('visible'); fadeObs.unobserve(e.target); } });
+}, { threshold:.08, rootMargin:'0px 0px -40px 0px' });
+document.querySelectorAll('.fade-up').forEach(el=>fadeObs.observe(el));
+
+// ── CHATBOT ──
+let history = [];
+let apiKey = localStorage.getItem('sc_key') || '';
+
+const SYSTEM = `Tu es l'assistant officiel de SportCompanion, une application mobile de promotion du sport amateur en France. Tu représentes le projet avec enthousiasme et professionnalisme.
+
+SportCompanion est une application qui centralise tous les événements sportifs amateurs sur une carte interactive. Les utilisateurs peuvent participer, assister ou aider à l'organisation d'événements. Des offres d'emploi et de bénévolat peuvent être postées sur les événements.
+
+Fonctionnalités principales :
+- Carte interactive avec filtres (sport, niveau, date, distance)
+- Système social : profil, amis, messagerie avec organisateurs
+- Coach IA sportif (nutrition, blessures, mental)
+- Modèle freemium : gratuit pour les participants, Pro pour organisateurs et fonctions avancées
+
+Fondateurs : Hugo Salembier (hugo.salembier@essca.eu, 06 33 63 96 05) et Matthieu Brubach (matthieu.brubach@essca.eu, 06 67 99 63 79), tous deux étudiants à l'ESSCA.
+
+Roadmap : MVP en cours → Bêta ESSCA → Lancement public → Fonctions sociales V1 → Coach IA V2.
+Projections : 5 000 utilisateurs an 1 (10k-30k€ CA), 25 000 an 2 (80k-200k€), 80 000 an 3 (300k-700k€).
+Réseaux : LinkedIn https://www.linkedin.com/company/sportcompanion/ | Instagram https://www.instagram.com/sport_companion/ | YouTube https://www.youtube.com/@SportCompanion
+
+Réponds en français, de façon concise et dynamique. Si on te demande des informations que tu n'as pas, oriente vers les fondateurs par email.`;
+
+function checkKey(){
+    document.getElementById('api-notice').classList.toggle('show', !apiKey);
+}
+
+function saveKey(){
+    const v = document.getElementById('api-in').value.trim();
+    if(v){ apiKey=v; localStorage.setItem('sc_key',v); checkKey(); addMsg('bot','✅ Clé API configurée ! Posez-moi vos questions sur SportCompanion.'); }
+}
+
+function addMsg(role, text){
+    const wrap = document.getElementById('chat-msgs');
+    const div = document.createElement('div');
+    div.className = `chat-msg ${role}`;
+    const safe = text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+    if(role==='bot'){
+        const botIcon = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`;
+        const userIcon = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 1 0-16 0"/></svg>`;
+        div.innerHTML = `<div class="msg-ava">${botIcon}</div><div class="bubble">${safe}</div>`;
+    } else {
+        div.innerHTML = `<div class="bubble">${safe}</div><div class="msg-ava" style="background:linear-gradient(135deg,#475569,#64748b)">${userIcon}</div>`;
+    }
+    wrap.appendChild(div);
+    wrap.scrollTop = wrap.scrollHeight;
+}
+
+function showTyping(){
+    const wrap = document.getElementById('chat-msgs');
+    const div = document.createElement('div');
+    div.className='chat-msg bot'; div.id='typing';
+    div.innerHTML=`<div class="msg-ava"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><div class="typing"><div class="tdot"></div><div class="tdot"></div><div class="tdot"></div></div>`;
+    wrap.appendChild(div); wrap.scrollTop=wrap.scrollHeight;
+}
+function hideTyping(){ const el=document.getElementById('typing'); if(el) el.remove(); }
+
+async function sendMsg(){
+    const inp = document.getElementById('chat-in');
+    const btn = document.getElementById('send-btn');
+    const msg = inp.value.trim();
+    if(!msg) return;
+    if(!apiKey){ document.getElementById('api-notice').classList.add('show'); document.getElementById('api-in').focus(); return; }
+    inp.value=''; inp.style.height='auto';
+    addMsg('user', msg);
+    history.push({role:'user', content:msg});
+    btn.disabled=true; showTyping();
+    try {
+        const res = await fetch('https://api.anthropic.com/v1/messages',{
+            method:'POST',
+            headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+            body: JSON.stringify({model:'claude-sonnet-4-20250514', max_tokens:1000, system:SYSTEM, messages:history})
+        });
+        if(!res.ok){ const e=await res.json(); throw new Error(e.error?.message||`Erreur ${res.status}`); }
+        const data = await res.json();
+        const reply = data.content[0].text;
+        history.push({role:'assistant', content:reply});
+        hideTyping(); addMsg('bot', reply);
+    } catch(err){
+        hideTyping();
+        if(err.message.includes('401')||err.message.includes('invalid')){
+            apiKey=''; localStorage.removeItem('sc_key'); checkKey();
+            addMsg('bot','❌ Clé API invalide. Veuillez entrer une clé Anthropic valide.');
+        } else {
+            addMsg('bot',`❌ ${err.message}. Réessayez ou contactez les fondateurs directement.`);
+        }
+    } finally { btn.disabled=false; }
+}
+
+const chatIn = document.getElementById('chat-in');
+chatIn.addEventListener('keydown', e=>{ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); sendMsg(); } });
+chatIn.addEventListener('input',()=>{ chatIn.style.height='auto'; chatIn.style.height=Math.min(chatIn.scrollHeight,120)+'px'; });
+
+checkKey();
+</script>
+</body>
+</html>
